@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#050807">
+<title>Christmas Tree ✨</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050807;color:#fff2e6;font-family:Georgia,serif}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}.top{display:none;position:fixed;z-index:2;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 12px #000}.top small{font:10px Arial,sans-serif;letter-spacing:4px;text-transform:uppercase;color:#d9bd79}.top h1{font-size:clamp(22px,5vw,32px);font-weight:normal;margin:7px 0;color:#f6e8c7}.hint{display:none;position:fixed;z-index:2;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#eadfc8;font:11px Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;animation:blink 2s infinite;pointer-events:none;text-shadow:0 1px 8px #000}@keyframes blink{50%{opacity:.4}}.shade{position:fixed;z-index:5;inset:0;display:none;align-items:center;justify-content:center;padding:22px;background:#0009}.shade.show{display:flex}.card{width:min(440px,100%);max-height:82vh;overflow:auto;padding:34px 24px 26px;text-align:center;background:linear-gradient(145deg,#49152b,#2c0d1c);border:1px solid #d8b45a;outline:1px solid #d8b45a55;outline-offset:5px;box-shadow:0 18px 70px #000b,0 0 35px #d8b45a22}.ornament{font-size:24px;color:#e4c477;margin-bottom:15px}#message{font-size:clamp(18px,4.8vw,23px);line-height:1.55;overflow-wrap:anywhere;color:#fff2e6}.close{margin-top:25px;padding:11px 25px;background:#852d49;border:1px solid #e4c477;color:#fff5df;font:12px Arial,sans-serif;letter-spacing:2px;cursor:pointer}
+</style></head>
+<body>
+<canvas id="scene"></canvas>
+<header class="top"><small>A little Christmas surprise</small><h1>Christmas Tree ✨</h1></header>
+<div class="hint">Click a present</div>
+<div class="shade" id="shade" role="dialog" aria-modal="true"><div class="card"><div class="ornament">✦</div><div id="message"></div><button class="close" id="close">Cerrar ×</button></div></div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false}),shade=document.getElementById('shade'),messageBox=document.getElementById('message');
+const SURPRISES=[
+'“No quiero que me prometas que no te irás. Quiero que te quedes incluso cuando quieras irte.”',
+'"You are my person, you will always be my person."',
+'Ojalá nunca te falten razones para sonreír, así como a mí nunca me faltan razones para amarte',
+'Gracias por existir, por aparecer en mi vida y hacerme entender que hay personas con las que simplemente coincidir se convierte en una de las cosas más bonitas que nos pueden pasar.',
+'Siempre recordá lo mucho que te amo y lo feliz que soy de tenerte en mi vida',
+'Feliz Navidad, te amooo. 💗'];
+const GIFTS=[
+[200,1.20,[.55,.42,.50],25,[150,100,210],[255,205,70],0],
+[250,1.05,[.42,.55,.42],-15,[60,170,90],[230,45,50],.25],
+[320,1.30,[.60,.40,.50],40,[230,45,50],[255,205,70],.50],
+[10,1.20,[.45,.35,.45],10,[60,100,230],[230,45,50],.75],
+[80,1.25,[.50,.45,.50],-30,[235,120,40],[255,205,70],1],
+[140,1.10,[.38,.30,.38],20,[230,45,50],[255,205,70],1.25]
+];
+const W0=805,H0=805,CW=5,CH=7,COLS=161,ROWS=115,TREE_H=2.5,TREE_R=1.15,BASE=-1.2,TIERS=5,CAM=9,TILT=.22;
+let W,H,dpr,angle=0,t=0,last=0,frameDt=0,paused=false,scene=[],snow=[],fall=[],phase=[],giftHits=[];
+const rand=(a,b)=>a+Math.random()*(b-a),rgb=(c)=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
+const GLYPHS={"0":[".###.","#...#","#..##","#.#.#","##..#","#...#",".###."],"1":["..#..",".##..","..#..","..#..","..#..","..#..",".###."],"#":[".#.#.",".#.#.","#####",".#.#.","#####",".#.#.",".#.#."],"$":["..#..",".####","#.#..",".###.","..#.#","####.","..#.."],"%":["##..#","##..#","...#.","..#..",".#...","#..##","#..##"],"&":[".##..","#..#.","#.#..",".#...","#.#.#","#..#.",".##.#"],"*":[".....","#.#.#",".###.","#####",".###.","#.#.#","....."],"+":[".....","..#..","..#..","#####","..#..","..#..","....."],"=":[".....",".....","#####",".....","#####",".....","....."],"@":[".###.","#...#","#.###","#.#.#","#.###","#....",".###."]};
+const GL=Object.values(GLYPHS).map(rows=>rows.map(row=>[...row].map(c=>c==='#')));GL.push(Array.from({length:7},()=>Array(5).fill(false)));
+function treeRadius(h){const f=(h*TIERS)%1;return TREE_R*(1-h)*(.62+.38*(1-f));}
+function add(points,color,start){for(const p of points)scene.push({p,c:Array.isArray(color[0])?color[Math.floor(rand(0,color.length))]:color,t0:typeof start==='function'?start(p):start});}
+function sphere(center,r,n,color,start){for(let i=0;i<n;i++){let x=rand(-1,1),y=rand(-1,1),z=rand(-1,1),len=Math.hypot(x,y,z)||1;add([[center[0]+x/len*r,center[1]+y/len*r,center[2]+z/len*r]],color,start);}}
+function boxPoints(size,n){const [sx,sy,sz]=size,areas=[sy*sz,sy*sz,sx*sz,sx*sz,sx*sy,sx*sy],sum=areas.reduce((a,b)=>a+b,0),out=[];for(let i=0;i<n;i++){let pick=rand(0,sum),f=0;while(pick>areas[f])pick-=areas[f++];let p=[rand(-.5,.5)*sx,rand(-.5,.5)*sy,rand(-.5,.5)*sz],axis=Math.floor(f/2);p[axis]=(f%2?1:-1)*size[axis]/2;let normal=axis, ribbon=(Math.abs(p[0])<.06*(sx+sz)&&normal!==0)||(Math.abs(p[2])<.06*(sx+sz)&&normal!==2);out.push({p,ribbon});}return out;}
+function rotateY(p,a){const c=Math.cos(a),s=Math.sin(a);return[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c];}
+function buildScene(){scene=[];
+// Nieve en el suelo
+for(let i=0;i<34000;i++){let r=1.8*Math.sqrt(Math.random()),a=rand(0,Math.PI*2),shade=rand(190,250);add([[r*Math.cos(a),BASE-.02,r*Math.sin(a)]],[shade*.85,shade*.93,shade],r*.35);}
+// Tronco
+for(let i=0;i<120;i++){let a=rand(0,Math.PI*2);add([[.13*Math.cos(a),BASE+Math.random()*.3,.13*Math.sin(a)]],[110,70,40],.2);}
+// Cuerpo del árbol: nube de partículas en capas
+for(let i=0;i<22000;i++){let h=Math.pow(Math.random(),.85),a=rand(0,Math.PI*2),r=treeRadius(h)*(1-Math.pow(Math.random(),3)*.85),k=Math.random();add([[r*Math.cos(a),BASE+h*TREE_H,r*Math.sin(a)]],[15+35*k,105+125*k,25+40*k],.4+h*2.8+rand(0,.25));}
+// Guirnalda roja en espiral
+for(let i=0;i<3500;i++){let h=.07+i/2200*.83,a=h*5.5*2*Math.PI,r=treeRadius(h)*1.04;add([[r*Math.cos(a),BASE+h*TREE_H+rand(-.02,.02),r*Math.sin(a)]],[230*rand(.8,1.1),45*rand(.8,1.1),50*rand(.8,1.1)],3.4+(h-.07)*2.2);}
+// Esferas de colores
+const baubles=[[230,45,50],[255,205,70],[70,130,255],[255,125,190],[255,150,40],[170,90,230]];
+for(let i=0;i<20;i++){let h=rand(.08,.85),a=rand(0,Math.PI*2),r=treeRadius(h)*.97,c=[r*Math.cos(a),BASE+h*TREE_H-.03,r*Math.sin(a)];sphere(c,.1,260,baubles[i%baubles.length],4.6+i*.12);}
+// Estrella superior
+{let made=0;while(made<800){let x=rand(-1,1),y=rand(-1,1),a=Math.atan2(y,x),r=Math.hypot(x,y),d=Math.abs((a-Math.PI/2+Math.PI/5)%(2*Math.PI/5)-Math.PI/5);if(r<=1+(.42-1)*d/(Math.PI/5)){add([[x*.19,BASE+TREE_H+.13+y*.19,rand(-.04,.04)]],[255,215,80],4.2);made++;}}}
+// Regalos de partículas: cajas, cintas cruzadas y lazos
+for(const [deg,dist,size,yaw,color,rib,delay] of GIFTS){const a=deg*Math.PI/180,yawRad=yaw*Math.PI/180,[sx,sy,sz]=size,base=[dist*Math.cos(a),BASE+sy/2,dist*Math.sin(a)];for(const item of boxPoints(size,3200)){let p=rotateY(item.p,yawRad),isRib=item.ribbon,col=(isRib?rib:color).map(v=>v*rand(.85,1.1));add([[p[0]+base[0],p[1]+base[1],p[2]+base[2]]],col,5.4+delay+(item.p[1]/sy+.5)*.4+(isRib?.35:0));}for(const sign of [-1,1]){const c=rotateY([sign*.07,sy/2+.03,0],yawRad);sphere([c[0]+base[0],c[1]+base[1],c[2]+base[2]],.055,40,rib,6.6+delay);}}
+}
+function project(p){const c=Math.cos(angle),s=Math.sin(angle),x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c,ct=Math.cos(TILT),st=Math.sin(TILT),y=p[1]*ct-z*st,zz=p[1]*st+z*ct,k=(2250*805/900)/(CAM-zz);return[402.5+x*k,402.5-y*k,zz,k];}
+function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);buildScene();snow=Array.from({length:380},()=>[rand(-3,3),rand(BASE,2.4),rand(-3,3)]);fall=Array.from({length:380},()=>rand(.25,.7));phase=Array.from({length:380},()=>rand(0,6.28));}
+function render(now){const side=Math.min(W,H),scale=side/805,ox=(W-side)/2,oy=(H-side)/2;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);const cols=161,rows=115,cw=5,ch=7,total=cols*rows;let depth=new Float32Array(total);depth.fill(-Infinity);let colors=new Array(total),glyphs=new Int8Array(total);glyphs.fill(10);
+for(let i=0;i<scene.length;i++){const item=scene[i];if(item.t0>t)continue;const [x,y,z]=project(item.p),cx=Math.floor(x/cw),cy=Math.floor(y/ch);if(cx<0||cx>=cols||cy<0||cy>=rows)continue;const idx=cy*cols+cx;if(z>=depth[idx]){depth[idx]=z;colors[idx]=item.c;glyphs[idx]=i%10;}}
+ctx.fillStyle='#000';ctx.fillRect(0,0,805,805);
+for(let idx=0;idx<total;idx++){if(!colors[idx])continue;const z=depth[idx],shade=Math.max(.45,Math.min(1,.45+.55*(z+2.2)/4.4)),c=colors[idx],x=(idx%cols)*cw,y=Math.floor(idx/cols)*ch;ctx.fillStyle=`rgb(${c[0]*shade*.38|0},${c[1]*shade*.38|0},${c[2]*shade*.38|0})`;ctx.fillRect(x,y,cw,ch);ctx.fillStyle=rgb(c.map(v=>v*shade));const g=GL[glyphs[idx]];for(let yy=0;yy<7;yy++)for(let xx=0;xx<5;xx++)if(g[yy][xx])ctx.fillRect(x+xx*cw/5,y+yy*ch/7,Math.max(.6,cw/5),Math.max(.6,ch/7));}
+// Copos de nieve por delante del árbol
+for(let i=0;i<snow.length;i++){let p=snow[i];p[1]-=fall[i]*frameDt;p[0]+=Math.sin(t*1.3+phase[i])*.15*frameDt;if(p[1]<BASE){p[1]=2.4;p[0]=rand(-3,3);}const [x,y,z]=project(p);if(x>=0&&x<805&&y>=0&&y<805){ctx.fillStyle=`rgba(255,255,255,${Math.max(.55,.5+.5*(z+2.2)/4.4)})`;ctx.fillRect(x,y,2,2);}}
+ctx.restore();
+// Zonas táctiles invisibles alineadas con los regalos que giran
+ giftHits=GIFTS.map(g=>{const a=g[0]*Math.PI/180,sz=g[2],p=project([g[1]*Math.cos(a),BASE+sz[1]/2,g[1]*Math.sin(a)]);return{x:(W-Math.min(W,H))/2+p[0]*Math.min(W,H)/805,y:(H-Math.min(W,H))/2+p[1]*Math.min(W,H)/805,r:Math.max(28,Math.min(58,p[3]*.11))*Math.min(W,H)/805};});
+}
+function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;frameDt=paused?0:dt;if(!paused){t+=dt;angle+=dt*.5;}render(now);requestAnimationFrame(frame);}
+function openGift(i){messageBox.textContent=SURPRISES[i];shade.classList.add('show');document.getElementById('close').focus();}
+function closeGift(){shade.classList.remove('show');}
+canvas.addEventListener('pointerdown',e=>{if(shade.classList.contains('show'))return;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;for(let i=giftHits.length-1;i>=0;i--){const p=giftHits[i];if((x-p.x)**2+(y-p.y)**2<=p.r*p.r){openGift(i);return;}}});
+document.getElementById('close').addEventListener('click',closeGift);shade.addEventListener('click',e=>{if(e.target===shade)closeGift();});addEventListener('keydown',e=>{if(e.key==='Escape')closeGift();if(e.code==='Space')paused=!paused;if(e.key.toLowerCase()==='r')t=0;});addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+})();
+</script></body></html>
