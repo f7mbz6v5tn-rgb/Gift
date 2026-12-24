@@ -69,11 +69,26 @@ const messageBox=document.getElementById('message');
 
 const SURPRISES=[
 '“No quiero que me prometas que no te irás. Quiero que te quedes incluso cuando quieras irte.”',
+
 '"You are my person, you will always be my person."',
+
 'Ojalá nunca te falten razones para sonreír, así como a mí nunca me faltan razones para amarte',
+
 'Gracias por existir, por aparecer en mi vida y hacerme entender que hay personas con las que simplemente coincidir se convierte en una de las cosas más bonitas que nos pueden pasar.',
+
 'Siempre recordá lo mucho que te amo y lo feliz que soy de tenerte en mi vida',
-'Feliz Navidad, te amooo. 💗'
+
+'Feliz Navidad a esa persona que hace que mis días sean más lindos, a quien siempre me apoya y me acompaña en cada logro, que se alegra conmigo hasta por las cosas más pequeñas y hace que tantos momentos sean especiales.',
+
+'No siempre encuentro las palabras para expresar lo mucho que significás para mí, pero nunca quiero que dudés de lo mucho que te amo. Gracias por existir, por ser vos y por hacer que mi vida tenga tantos recuerdos bonitos junto a vos.',
+
+'A veces pienso en lo diferente que habría sido mi vida si nunca hubiéramos coincidido, y me alegra muchísimo que ese no haya sido el caso. No sabés lo feliz que me hace tenerte y poder compartir tantas partes de mi vida con vos.',
+
+'Quizás no te das cuenta de cuánto espacio ocupás en mi vida, pero estás presente en muchísimas de las cosas que me hacen feliz. Sos parte de mis días y de mis recuerdos favoritos. No cambiaría por nada el haberte encontrado.',
+
+'Y si algún día llegás a preguntarte qué lugar ocupás en mi vida, espero que recordés que hay personas que simplemente no se pueden explicar con palabras, porque lo que significan va mucho más allá de lo que uno consigue expresar. Vos sos una de ellas para mí. Ojalá nunca te falten razones para ser tan feliz como merecés. Si hay algo que tengo claro, es que siempre voy a considerar una de las cosas más bonitas de mi vida el haber podido coincidir con vos.',
+
+'Hay partes de mi vida que no serían iguales sin vos, y espero que todavía nos queden muchísimas cosas por vivir juntas. Quiero seguir compartiendo momentos con vos y tener muchísimas historias para recordar a futuro.'
 ];
 
 const PHOTO_FILES=[
@@ -93,7 +108,12 @@ const GIFTS=[
 [35,1.22,[.42,.38,.42],15,[120,45,100],[255,205,70],1.50],
 [105,1.18,[.44,.40,.44],-20,[50,125,155],[230,45,50],1.75],
 [165,1.24,[.42,.38,.42],30,[175,105,45],[255,205,70],2.00],
-[225,1.20,[.44,.40,.44],-10,[80,125,75],[230,45,50],2.25]
+[225,1.20,[.44,.40,.44],-10,[80,125,75],[230,45,50],2.25],
+[55,1.32,[.48,.40,.46],-25,[150,70,110],[255,205,70],2.50],
+[122,1.30,[.46,.42,.48],15,[60,130,90],[230,45,50],2.75],
+[183,1.32,[.48,.40,.46],30,[100,90,180],[255,205,70],3.00],
+[275,1.34,[.46,.42,.48],-20,[190,65,75],[255,205,70],3.25],
+[345,1.30,[.48,.40,.46],20,[70,120,150],[230,45,50],3.50]
 ];
 
 const TREE_H=2.5;
@@ -314,7 +334,7 @@ function buildScene(){
     }
   }
 
-  // Los 10 regalos
+  // Los 15 regalos
   for(const [deg,dist,size,yaw,color,rib,delay] of GIFTS){
     const a=deg*Math.PI/180;
     const yawRad=yaw*Math.PI/180;
@@ -491,17 +511,17 @@ function render(){
     };
   });
 
-  // Corazones dorados sobre los regalos abiertos
+  // Destellos dorados sobre los regalos abiertos
   giftHits.forEach((p,i)=>{
     if(openedGifts.has(i)){
       ctx.save();
-      ctx.font=`${Math.max(15,20*scale)}px Arial`;
+      ctx.font=`${Math.max(18,22*scale)}px Arial`;
       ctx.textAlign='center';
       ctx.textBaseline='middle';
-      ctx.shadowColor='#ffd700';
-      ctx.shadowBlur=12;
-      ctx.fillStyle='#ffd700';
-      ctx.fillText('♥',p.x,p.y-30*scale);
+      ctx.shadowColor='#FFD700';
+      ctx.shadowBlur=15;
+      ctx.fillStyle='#FFE8A3';
+      ctx.fillText('✧',p.x,p.y-30*scale);
       ctx.restore();
     }
   });
