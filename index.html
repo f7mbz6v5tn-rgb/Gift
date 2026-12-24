@@ -5,7 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#050807">
-<title>✨</title>
+<title>Christmas Tree ✨</title>
+
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050807;color:#fff2e6;font-family:Georgia,serif}
@@ -21,16 +22,28 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050807;col
 .ornament{font-size:24px;color:#e4c477;margin-bottom:15px}
 #message{font-size:clamp(18px,4.8vw,23px);line-height:1.55;overflow-wrap:anywhere;color:#fff2e6}
 .close{margin-top:25px;padding:11px 25px;background:#852d49;border:1px solid #e4c477;color:#fff5df;font:12px Arial,sans-serif;letter-spacing:2px;cursor:pointer}
+#photo{display:none;max-width:100%;max-height:82vh;width:auto;height:auto;object-fit:contain;box-shadow:0 12px 45px #000b}
+.card.photo-mode{width:min(92vw,520px);max-height:88vh;padding:0;background:transparent;border:0;outline:0;box-shadow:none;overflow:visible}
+.card.photo-mode .ornament,.card.photo-mode #message,.card.photo-mode .close{display:none}
+.card.photo-mode #photo{display:block}
 </style>
 </head>
+
 <body>
 <canvas id="scene"></canvas>
-<header class="top"><small>A little Christmas surprise</small><h1>Christmas Tree ✨</h1></header>
+
+<header class="top">
+  <small>A little Christmas surprise</small>
+  <h1>Christmas Tree ✨</h1>
+</header>
+
 <div class="hint">Click a present</div>
+
 <div class="shade" id="shade" role="dialog" aria-modal="true">
-  <div class="card">
+  <div class="card" id="popupCard">
     <div class="ornament">✦</div>
     <div id="message"></div>
+    <img id="photo" alt="">
     <button class="close" id="close">Cerrar ×</button>
   </div>
 </div>
@@ -53,17 +66,34 @@ const SURPRISES=[
 'Feliz Navidad, te amooo. 💗'
 ];
 
+const PHOTO_FILES=[
+  'descarga (11).jpg',
+  'descarga (12).jpg',
+  'dua lipa.jpg',
+  'foto2.jpg',
+  'Wanda Maximoff.jpg'
+];
+
 const GIFTS=[
 [200,1.20,[.55,.42,.50],25,[150,100,210],[255,205,70],0],
 [250,1.05,[.42,.55,.42],-15,[60,170,90],[230,45,50],.25],
 [320,1.30,[.60,.40,.50],40,[230,45,50],[255,205,70],.50],
 [10,1.20,[.45,.35,.45],10,[60,100,230],[230,45,50],.75],
 [80,1.25,[.50,.45,.50],-30,[235,120,40],[255,205,70],1],
-[140,1.10,[.38,.30,.38],20,[230,45,50],[255,205,70],1.25]
+[140,1.10,[.38,.30,.38],20,[230,45,50],[255,205,70],1.25],
+[35,1.22,[.42,.38,.42],15,[120,45,100],[255,205,70],1.50],
+[105,1.18,[.44,.40,.44],-20,[50,125,155],[230,45,50],1.75],
+[165,1.24,[.42,.38,.42],30,[175,105,45],[255,205,70],2.00],
+[225,1.20,[.44,.40,.44],-10,[80,125,75],[230,45,50],2.25],
+[285,1.22,[.42,.38,.42],20,[125,75,150],[255,205,70],2.50]
 ];
 
-const W0=805,H0=805,CW=5,CH=7,COLS=161,ROWS=115;
-const TREE_H=2.5,TREE_R=1.15,BASE=-1.2,TIERS=5,CAM=9,TILT=.22;
+const TREE_H=2.5;
+const TREE_R=1.15;
+const BASE=-1.2;
+const TIERS=5;
+const CAM=9;
+const TILT=.22;
 
 let W,H,dpr,angle=0,t=0,last=0,frameDt=0,paused=false;
 let scene=[],snow=[],fall=[],phase=[],giftHits=[];
@@ -84,7 +114,9 @@ const GLYPHS={
 "@":[".###.","#...#","#.###","#.#.#","#.###","#....",".###."]
 };
 
-const GL=Object.values(GLYPHS).map(rows=>rows.map(row=>[...row].map(c=>c==='#')));
+const GL=Object.values(GLYPHS).map(rows=>
+  rows.map(row=>[...row].map(c=>c==='#'))
+);
 GL.push(Array.from({length:7},()=>Array(5).fill(false)));
 
 function treeRadius(h){
@@ -93,19 +125,24 @@ function treeRadius(h){
 }
 
 function add(points,color,start){
-  for(const p of points)
+  for(const p of points){
     scene.push({
       p,
       c:Array.isArray(color[0])?color[Math.floor(rand(0,color.length))]:color,
       t0:typeof start==='function'?start(p):start
     });
+  }
 }
 
 function sphere(center,r,n,color,start){
   for(let i=0;i<n;i++){
     let x=rand(-1,1),y=rand(-1,1),z=rand(-1,1);
     let len=Math.hypot(x,y,z)||1;
-    add([[center[0]+x/len*r,center[1]+y/len*r,center[2]+z/len*r]],color,start);
+    add([[
+      center[0]+x/len*r,
+      center[1]+y/len*r,
+      center[2]+z/len*r
+    ]],color,start);
   }
 }
 
@@ -118,12 +155,20 @@ function boxPoints(size,n){
   for(let i=0;i<n;i++){
     let pick=rand(0,sum),f=0;
     while(pick>areas[f])pick-=areas[f++];
-    let p=[rand(-.5,.5)*sx,rand(-.5,.5)*sy,rand(-.5,.5)*sz];
+
+    let p=[
+      rand(-.5,.5)*sx,
+      rand(-.5,.5)*sy,
+      rand(-.5,.5)*sz
+    ];
+
     let axis=Math.floor(f/2);
     p[axis]=(f%2?1:-1)*size[axis]/2;
+
     let normal=axis;
     let ribbon=(Math.abs(p[0])<.06*(sx+sz)&&normal!==0)||
       (Math.abs(p[2])<.06*(sx+sz)&&normal!==2);
+
     out.push({p,ribbon});
   }
   return out;
@@ -142,15 +187,22 @@ function buildScene(){
     let r=1.8*Math.sqrt(Math.random());
     let a=rand(0,Math.PI*2);
     let shade=rand(190,250);
-    add([[r*Math.cos(a),BASE-.02,r*Math.sin(a)]],
-      [shade*.85,shade*.93,shade],r*.35);
+
+    add([[
+      r*Math.cos(a),
+      BASE-.02,
+      r*Math.sin(a)
+    ]],[shade*.85,shade*.93,shade],r*.35);
   }
 
   // Tronco
   for(let i=0;i<120;i++){
     let a=rand(0,Math.PI*2);
-    add([[.13*Math.cos(a),BASE+Math.random()*.3,.13*Math.sin(a)]],
-      [110,70,40],.2);
+    add([[
+      .13*Math.cos(a),
+      BASE+Math.random()*.3,
+      .13*Math.sin(a)
+    ]],[110,70,40],.2);
   }
 
   // Cuerpo del árbol
@@ -159,8 +211,12 @@ function buildScene(){
     let a=rand(0,Math.PI*2);
     let r=treeRadius(h)*(1-Math.pow(Math.random(),3)*.85);
     let k=Math.random();
-    add([[r*Math.cos(a),BASE+h*TREE_H,r*Math.sin(a)]],
-      [15+35*k,105+125*k,25+40*k],.4+h*2.8+rand(0,.25));
+
+    add([[
+      r*Math.cos(a),
+      BASE+h*TREE_H,
+      r*Math.sin(a)
+    ]],[15+35*k,105+125*k,25+40*k],.4+h*2.8+rand(0,.25));
   }
 
   // Guirnalda roja en espiral
@@ -168,26 +224,37 @@ function buildScene(){
     let h=.07+(i/3499)*.78;
     let a=h*5.5*2*Math.PI;
     let r=treeRadius(h)*1.04;
-    add([[r*Math.cos(a),BASE+h*TREE_H+rand(-.02,.02),r*Math.sin(a)]],
-      [230*rand(.8,1.1),45*rand(.8,1.1),50*rand(.8,1.1)],
-      3.4+(h-.07)*2.2);
+
+    add([[
+      r*Math.cos(a),
+      BASE+h*TREE_H+rand(-.02,.02),
+      r*Math.sin(a)
+    ]],[230*rand(.8,1.1),45*rand(.8,1.1),50*rand(.8,1.1)],3.4+(h-.07)*2.2);
   }
 
   // Esferas de colores
   const baubles=[
-    [230,45,50],[255,205,70],[70,130,255],
-    [255,125,190],[255,150,40],[170,90,230]
+    [230,45,50],
+    [255,205,70],
+    [70,130,255],
+    [255,125,190],
+    [255,150,40],
+    [170,90,230]
   ];
 
   for(let i=0;i<20;i++){
     let h=rand(.08,.85);
     let a=rand(0,Math.PI*2);
     let r=treeRadius(h)*.97;
-    let c=[r*Math.cos(a),BASE+h*TREE_H-.03,r*Math.sin(a)];
+    let c=[
+      r*Math.cos(a),
+      BASE+h*TREE_H-.03,
+      r*Math.sin(a)
+    ];
     sphere(c,.1,260,baubles[i%baubles.length],4.6+i*.12);
   }
 
-  // Estrella superior: cinco puntas
+  // Estrella superior de cinco puntas
   {
     const centerY=BASE+TREE_H+0.13;
     const outerRadius=0.27;
@@ -197,51 +264,76 @@ function buildScene(){
     for(let i=0;i<10;i++){
       const a=Math.PI/2+i*Math.PI/5;
       const radius=i%2===0?outerRadius:innerRadius;
-      vertices.push([Math.cos(a)*radius,Math.sin(a)*radius]);
+      vertices.push([
+        Math.cos(a)*radius,
+        Math.sin(a)*radius
+      ]);
     }
 
     function insideStar(x,y){
       let inside=false;
-      for(let i=0,j=vertices.length-1;i<10;j=i++){
+
+      for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){
         const xi=vertices[i][0],yi=vertices[i][1];
         const xj=vertices[j][0],yj=vertices[j][1];
+
         const crosses=((yi>y)!==(yj>y))&&
           (x<(xj-xi)*(y-yi)/(yj-yi)+xi);
+
         if(crosses)inside=!inside;
       }
       return inside;
     }
 
     let made=0;
+
     while(made<1200){
       const x=rand(-outerRadius,outerRadius);
       const y=rand(-outerRadius,outerRadius);
+
       if(insideStar(x,y)){
-        add([[x,centerY+y,rand(-0.035,0.035)]],[255,215,80],4.2);
+        add([[
+          x,
+          centerY+y,
+          rand(-0.035,0.035)
+        ]],[255,215,80],4.2);
+
         made++;
       }
     }
   }
 
-  // Regalos de partículas
+  // Los 11 regalos
   for(const [deg,dist,size,yaw,color,rib,delay] of GIFTS){
     const a=deg*Math.PI/180;
     const yawRad=yaw*Math.PI/180;
     const [sx,sy,sz]=size;
-    const base=[dist*Math.cos(a),BASE+sy/2,dist*Math.sin(a)];
+    const base=[
+      dist*Math.cos(a),
+      BASE+sy/2,
+      dist*Math.sin(a)
+    ];
 
     for(const item of boxPoints(size,3200)){
       let p=rotateY(item.p,yawRad);
       let isRib=item.ribbon;
       let col=(isRib?rib:color).map(v=>v*rand(.85,1.1));
-      add([[p[0]+base[0],p[1]+base[1],p[2]+base[2]]],
-        col,5.4+delay+(item.p[1]/sy+.5)*.4+(isRib?.35:0));
+
+      add([[
+        p[0]+base[0],
+        p[1]+base[1],
+        p[2]+base[2]
+      ]],col,5.4+delay+(item.p[1]/sy+.5)*.4+(isRib?.35:0));
     }
 
     for(const sign of [-1,1]){
       const c=rotateY([sign*.07,sy/2+.03,0],yawRad);
-      sphere([c[0]+base[0],c[1]+base[1],c[2]+base[2]],
-        .055,40,rib,6.6+delay);
+
+      sphere([
+        c[0]+base[0],
+        c[1]+base[1],
+        c[2]+base[2]
+      ],.055,40,rib,6.6+delay);
     }
   }
 }
@@ -254,6 +346,7 @@ function project(p){
   const y=p[1]*ct-z*st;
   const zz=p[1]*st+z*ct;
   const k=(2250*805/900)/(CAM-zz);
+
   return[402.5+x*k,402.5-y*k,zz,k];
 }
 
@@ -261,11 +354,17 @@ function resize(){
   dpr=Math.min(devicePixelRatio||1,1.5);
   W=innerWidth;
   H=innerHeight;
+
   canvas.width=Math.round(W*dpr);
   canvas.height=Math.round(H*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
+
   buildScene();
-  snow=Array.from({length:380},()=>[rand(-3,3),rand(BASE,2.4),rand(-3,3)]);
+
+  snow=Array.from({length:380},()=>[
+    rand(-3,3),rand(BASE,2.4),rand(-3,3)
+  ]);
+
   fall=Array.from({length:380},()=>rand(.25,.7));
   phase=Array.from({length:380},()=>rand(0,6.28));
 }
@@ -273,7 +372,8 @@ function resize(){
 function render(now){
   const side=Math.min(W,H);
   const scale=side/805;
-  const ox=(W-side)/2,oy=(H-side)/2;
+  const ox=(W-side)/2;
+  const oy=(H-side)/2;
 
   ctx.fillStyle='#000';
   ctx.fillRect(0,0,W,H);
@@ -284,6 +384,7 @@ function render(now){
   const cols=161,rows=115,cw=5,ch=7,total=cols*rows;
   let depth=new Float32Array(total);
   depth.fill(-Infinity);
+
   let colors=new Array(total);
   let glyphs=new Int8Array(total);
   glyphs.fill(10);
@@ -291,10 +392,15 @@ function render(now){
   for(let i=0;i<scene.length;i++){
     const item=scene[i];
     if(item.t0>t)continue;
+
     const [x,y,z]=project(item.p);
-    const cx=Math.floor(x/cw),cy=Math.floor(y/ch);
+    const cx=Math.floor(x/cw);
+    const cy=Math.floor(y/ch);
+
     if(cx<0||cx>=cols||cy<0||cy>=rows)continue;
+
     const idx=cy*cols+cx;
+
     if(z>=depth[idx]){
       depth[idx]=z;
       colors[idx]=item.c;
@@ -307,34 +413,47 @@ function render(now){
 
   for(let idx=0;idx<total;idx++){
     if(!colors[idx])continue;
+
     const z=depth[idx];
     const shade=Math.max(.45,Math.min(1,.45+.55*(z+2.2)/4.4));
     const c=colors[idx];
-    const x=(idx%cols)*cw,y=Math.floor(idx/cols)*ch;
+    const x=(idx%cols)*cw;
+    const y=Math.floor(idx/cols)*ch;
 
     ctx.fillStyle=`rgb(${c[0]*shade*.38|0},${c[1]*shade*.38|0},${c[2]*shade*.38|0})`;
     ctx.fillRect(x,y,cw,ch);
-    ctx.fillStyle=rgb(c.map(v=>v*shade));
 
+    ctx.fillStyle=rgb(c.map(v=>v*shade));
     const g=GL[glyphs[idx]];
-    for(let yy=0;yy<7;yy++)
-      for(let xx=0;xx<5;xx++)
-        if(g[yy][xx])
-          ctx.fillRect(x+xx*cw/5,y+yy*ch/7,
-            Math.max(.6,cw/5),Math.max(.6,ch/7));
+
+    for(let yy=0;yy<7;yy++){
+      for(let xx=0;xx<5;xx++){
+        if(g[yy][xx]){
+          ctx.fillRect(
+            x+xx*cw/5,
+            y+yy*ch/7,
+            Math.max(.6,cw/5),
+            Math.max(.6,ch/7)
+          );
+        }
+      }
+    }
   }
 
   // Copos de nieve
   for(let i=0;i<snow.length;i++){
     let p=snow[i];
+
     p[1]-=fall[i]*frameDt;
     p[0]+=Math.sin(t*1.3+phase[i])*.15*frameDt;
+
     if(p[1]<BASE){
       p[1]=2.4;
       p[0]=rand(-3,3);
     }
 
     const [x,y,z]=project(p);
+
     if(x>=0&&x<805&&y>=0&&y<805){
       ctx.fillStyle=`rgba(255,255,255,${Math.max(.55,.5+.5*(z+2.2)/4.4)})`;
       ctx.fillRect(x,y,2,2);
@@ -343,11 +462,17 @@ function render(now){
 
   ctx.restore();
 
-  // Zonas táctiles de los regalos
+  // Zonas de clic y toque de los regalos
   giftHits=GIFTS.map(g=>{
     const a=g[0]*Math.PI/180;
     const sz=g[2];
-    const p=project([g[1]*Math.cos(a),BASE+sz[1]/2,g[1]*Math.sin(a)]);
+
+    const p=project([
+      g[1]*Math.cos(a),
+      BASE+sz[1]/2,
+      g[1]*Math.sin(a)
+    ]);
+
     return{
       x:(W-Math.min(W,H))/2+p[0]*Math.min(W,H)/805,
       y:(H-Math.min(W,H))/2+p[1]*Math.min(W,H)/805,
@@ -360,30 +485,56 @@ function frame(now){
   const dt=Math.min(.05,(now-last)/1000||0);
   last=now;
   frameDt=paused?0:dt;
+
   if(!paused){
     t+=dt;
     angle+=dt*.5;
   }
+
   render(now);
   requestAnimationFrame(frame);
 }
 
 function openGift(i){
-  messageBox.textContent=SURPRISES[i];
+  const card=document.getElementById('popupCard');
+  const photo=document.getElementById('photo');
+
+  if(i<SURPRISES.length){
+    card.classList.remove('photo-mode');
+    photo.removeAttribute('src');
+    messageBox.textContent=SURPRISES[i];
+  }else{
+    card.classList.add('photo-mode');
+    messageBox.textContent='';
+
+    const filename=PHOTO_FILES[i-SURPRISES.length];
+    photo.src=encodeURI(filename);
+    photo.alt='';
+  }
+
   shade.classList.add('show');
-  document.getElementById('close').focus();
+
+  if(i<SURPRISES.length){
+    document.getElementById('close').focus();
+  }
 }
 
 function closeGift(){
   shade.classList.remove('show');
+  document.getElementById('popupCard').classList.remove('photo-mode');
+  document.getElementById('photo').removeAttribute('src');
 }
 
 canvas.addEventListener('pointerdown',e=>{
   if(shade.classList.contains('show'))return;
+
   const r=canvas.getBoundingClientRect();
-  const x=e.clientX-r.left,y=e.clientY-r.top;
+  const x=e.clientX-r.left;
+  const y=e.clientY-r.top;
+
   for(let i=giftHits.length-1;i>=0;i--){
     const p=giftHits[i];
+
     if((x-p.x)**2+(y-p.y)**2<=p.r*p.r){
       openGift(i);
       return;
@@ -392,6 +543,7 @@ canvas.addEventListener('pointerdown',e=>{
 });
 
 document.getElementById('close').addEventListener('click',closeGift);
+
 shade.addEventListener('click',e=>{
   if(e.target===shade)closeGift();
 });
@@ -403,8 +555,10 @@ addEventListener('keydown',e=>{
 });
 
 addEventListener('resize',resize);
+
 resize();
 requestAnimationFrame(frame);
+
 })();
 </script>
 </body>
