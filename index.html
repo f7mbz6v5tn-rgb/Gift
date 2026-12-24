@@ -1,5 +1,6 @@
 
 
+
 <!doctype html>
 <html lang="es">
 <head>
@@ -96,7 +97,9 @@ const PHOTO_FILES=[
   'descarga (11).jpg',
   'descarga (12).jpg',
   'dua lipa.jpg',
-  'Wanda Maximoff.jpg'
+  'Wanda Maximoff.jpg',
+  'https://raw.githubusercontent.com/f7mbz6v5tn-rgb/Gift/main/descarga%20(13).jpg',
+  'https://raw.githubusercontent.com/f7mbz6v5tn-rgb/Gift/main/descarga%20(14).jpg'
 ];
 
 const GIFTS=[
@@ -114,7 +117,9 @@ const GIFTS=[
 [122,1.30,[.46,.42,.48],15,[60,130,90],[230,45,50],2.75],
 [183,1.32,[.48,.40,.46],30,[100,90,180],[255,205,70],3.00],
 [275,1.34,[.46,.42,.48],-20,[190,65,75],[255,205,70],3.25],
-[345,1.30,[.48,.40,.46],20,[70,120,150],[230,45,50],3.50]
+[345,1.30,[.48,.40,.46],20,[70,120,150],[230,45,50],3.50],
+[30,1.38,[.48,.42,.46],15,[150,80,180],[255,205,70],3.75],
+[310,1.38,[.48,.42,.46],-15,[60,130,100],[230,45,50],4.00]
 ];
 
 const TREE_H=2.5;
@@ -511,33 +516,30 @@ function render(){
     const a=g[0]*Math.PI/180;
     const sz=g[2];
 
-    // Posición del destello, ligeramente por encima del regalo
     const sparklePosition=[
       g[1]*Math.cos(a),
       BASE+sz[1]/2+.22,
       g[1]*Math.sin(a)
     ];
 
-    // Proyectar con la misma rotación y perspectiva del árbol
     const projected=project(sparklePosition);
 
     const cx=Math.floor(projected[0]/5);
     const cy=Math.floor(projected[1]/7);
 
-    // Si queda fuera de la zona visible, no dibujar
     if(cx<0||cx>=cols||cy<0||cy>=rows)return;
 
     const idx=cy*cols+cx;
 
-    // Si hay partículas delante del destello, ocultarlo
-    if(depth[idx]>projected[2]+.025)return;
+    // Margen de profundidad para reducir los cambios bruscos
+    if(depth[idx]>projected[2]+.12)return;
 
     ctx.save();
     ctx.font=`${Math.max(18,22*scale)}px Arial`;
     ctx.textAlign='center';
     ctx.textBaseline='middle';
     ctx.shadowColor='#FFD700';
-    ctx.shadowBlur=15;
+    ctx.shadowBlur=8;
     ctx.fillStyle='#FFE8A3';
 
     ctx.fillText(
@@ -579,7 +581,7 @@ function openGift(i){
     messageBox.textContent='';
 
     const filename=PHOTO_FILES[i-SURPRISES.length];
-    photo.src=encodeURI(filename);
+    photo.src=filename.startsWith('http')?filename:encodeURI(filename);
     photo.alt='';
   }
 
