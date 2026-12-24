@@ -91,15 +91,17 @@ const SURPRISES=[
 'Hay partes de mi vida que no serían iguales sin vos, y espero que todavía nos queden muchísimas cosas por vivir juntas. Quiero seguir compartiendo momentos con vos y tener muchísimas historias para recordar a futuro.'
 ];
 
+// Las seis fotografías
 const PHOTO_FILES=[
   'descarga (11).jpg',
   'descarga (12).jpg',
   'dua lipa.jpg',
   'Wanda Maximoff.jpg',
-  'https://raw.githubusercontent.com/f7mbz6v5tn-rgb/Gift/main/descarga%20(13).jpg',
-  'https://raw.githubusercontent.com/f7mbz6v5tn-rgb/Gift/main/descarga%20(14).jpg'
+  'descarga (13).jpg',
+  'descarga (14).jpg'
 ];
 
+// 17 regalos: 11 mensajes y 6 fotografías
 const GIFTS=[
 [200,1.20,[.55,.42,.50],25,[150,100,210],[255,205,70],0],
 [250,1.05,[.42,.55,.42],-15,[60,170,90],[230,45,50],.25],
@@ -130,6 +132,7 @@ const TILT=.22;
 let W,H,dpr,angle=0,t=0,last=0,frameDt=0,paused=false;
 let scene=[],snow=[],fall=[],phase=[],giftHits=[];
 
+// Guarda los regalos abiertos
 const openedGifts=new Set();
 
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -172,6 +175,7 @@ function sphere(center,r,n,color,start){
   for(let i=0;i<n;i++){
     let x=rand(-1,1),y=rand(-1,1),z=rand(-1,1);
     let len=Math.hypot(x,y,z)||1;
+
     add([[
       center[0]+x/len*r,
       center[1]+y/len*r,
@@ -188,6 +192,7 @@ function boxPoints(size,n){
 
   for(let i=0;i<n;i++){
     let pick=rand(0,sum),f=0;
+
     while(pick>areas[f])pick-=areas[f++];
 
     let p=[
@@ -205,6 +210,7 @@ function boxPoints(size,n){
 
     out.push({p,ribbon});
   }
+
   return out;
 }
 
@@ -232,6 +238,7 @@ function buildScene(){
   // Tronco
   for(let i=0;i<120;i++){
     let a=rand(0,Math.PI*2);
+
     add([[
       .13*Math.cos(a),
       BASE+Math.random()*.3,
@@ -280,11 +287,13 @@ function buildScene(){
     let h=rand(.08,.85);
     let a=rand(0,Math.PI*2);
     let r=treeRadius(h)*.97;
+
     let c=[
       r*Math.cos(a),
       BASE+h*TREE_H-.03,
       r*Math.sin(a)
     ];
+
     sphere(c,.1,260,baubles[i%baubles.length],4.6+i*.12);
   }
 
@@ -298,6 +307,7 @@ function buildScene(){
     for(let i=0;i<10;i++){
       const a=Math.PI/2+i*Math.PI/5;
       const radius=i%2===0?outerRadius:innerRadius;
+
       vertices.push([
         Math.cos(a)*radius,
         Math.sin(a)*radius
@@ -316,6 +326,7 @@ function buildScene(){
 
         if(crosses)inside=!inside;
       }
+
       return inside;
     }
 
@@ -342,6 +353,7 @@ function buildScene(){
     const a=deg*Math.PI/180;
     const yawRad=yaw*Math.PI/180;
     const [sx,sy,sz]=size;
+
     const base=[
       dist*Math.cos(a),
       BASE+sy/2,
@@ -376,6 +388,7 @@ function project(p){
   const c=Math.cos(angle),s=Math.sin(angle);
   const x=p[0]*c+p[2]*s;
   const z=-p[0]*s+p[2]*c;
+
   const ct=Math.cos(TILT),st=Math.sin(TILT);
   const y=p[1]*ct-z*st;
   const zz=p[1]*st+z*ct;
@@ -411,11 +424,13 @@ function render(){
 
   ctx.fillStyle='#000';
   ctx.fillRect(0,0,W,H);
+
   ctx.save();
   ctx.translate(ox,oy);
   ctx.scale(scale,scale);
 
   const cols=161,rows=115,cw=5,ch=7,total=cols*rows;
+
   let depth=new Float32Array(total);
   depth.fill(-Infinity);
 
@@ -496,7 +511,7 @@ function render(){
 
   ctx.restore();
 
-  // Zonas de clic y toque de los regalos
+  // Posiciones de los regalos para poder abrirlos
   giftHits=GIFTS.map(g=>{
     const a=g[0]*Math.PI/180;
     const sz=g[2];
@@ -515,7 +530,6 @@ function render(){
   });
 
   // Destellos dorados permanentes sobre los regalos abiertos
-  // Ya no se comprueba la profundidad: siempre permanecen visibles.
   giftHits.forEach((p,i)=>{
     if(!openedGifts.has(i))return;
 
@@ -524,7 +538,7 @@ function render(){
     ctx.textAlign='center';
     ctx.textBaseline='middle';
     ctx.shadowColor='#FFD700';
-    ctx.shadowBlur=8;
+    ctx.shadowBlur=15;
     ctx.fillStyle='#FFE8A3';
 
     ctx.fillText('✧',p.x,p.y-30*scale);
@@ -562,7 +576,12 @@ function openGift(i){
     messageBox.textContent='';
 
     const filename=PHOTO_FILES[i-SURPRISES.length];
-    photo.src=filename.startsWith('http')?filename:encodeURI(filename);
+
+    // Permite cargar tanto archivos locales como enlaces
+    photo.src=filename.startsWith('http')
+      ? filename
+      : encodeURI(filename);
+
     photo.alt='';
   }
 
@@ -617,3 +636,4 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
+
