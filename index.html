@@ -1,6 +1,4 @@
 
-
-
 <!doctype html>
 <html lang="es">
 <head>
@@ -218,6 +216,7 @@ function rotateY(p,a){
 function buildScene(){
   scene=[];
 
+  // Nieve en el suelo
   for(let i=0;i<34000;i++){
     let r=1.8*Math.sqrt(Math.random());
     let a=rand(0,Math.PI*2);
@@ -230,6 +229,7 @@ function buildScene(){
     ]],[shade*.85,shade*.93,shade],r*.35);
   }
 
+  // Tronco
   for(let i=0;i<120;i++){
     let a=rand(0,Math.PI*2);
     add([[
@@ -239,6 +239,7 @@ function buildScene(){
     ]],[110,70,40],.2);
   }
 
+  // Cuerpo del árbol
   for(let i=0;i<22000;i++){
     let h=Math.pow(Math.random(),.85);
     let a=rand(0,Math.PI*2);
@@ -252,6 +253,7 @@ function buildScene(){
     ]],[15+35*k,105+125*k,25+40*k],.4+h*2.8+rand(0,.25));
   }
 
+  // Guirnalda roja en espiral
   for(let i=0;i<3500;i++){
     let h=.07+(i/3499)*.78;
     let a=h*5.5*2*Math.PI;
@@ -264,6 +266,7 @@ function buildScene(){
     ]],[230*rand(.8,1.1),45*rand(.8,1.1),50*rand(.8,1.1)],3.4+(h-.07)*2.2);
   }
 
+  // Esferas de colores
   const baubles=[
     [230,45,50],
     [255,205,70],
@@ -285,6 +288,7 @@ function buildScene(){
     sphere(c,.1,260,baubles[i%baubles.length],4.6+i*.12);
   }
 
+  // Estrella superior de cinco puntas
   {
     const centerY=BASE+TREE_H+0.13;
     const outerRadius=0.27;
@@ -333,6 +337,7 @@ function buildScene(){
     }
   }
 
+  // Los 17 regalos
   for(const [deg,dist,size,yaw,color,rib,delay] of GIFTS){
     const a=deg*Math.PI/180;
     const yawRad=yaw*Math.PI/180;
@@ -469,6 +474,7 @@ function render(){
     }
   }
 
+  // Copos de nieve
   for(let i=0;i<snow.length;i++){
     let p=snow[i];
 
@@ -508,31 +514,10 @@ function render(){
     };
   });
 
-  // Destellos dorados con comprobación de profundidad
+  // Destellos dorados permanentes sobre los regalos abiertos
+  // Ya no se comprueba la profundidad: siempre permanecen visibles.
   giftHits.forEach((p,i)=>{
     if(!openedGifts.has(i))return;
-
-    const g=GIFTS[i];
-    const a=g[0]*Math.PI/180;
-    const sz=g[2];
-
-    const sparklePosition=[
-      g[1]*Math.cos(a),
-      BASE+sz[1]/2+.22,
-      g[1]*Math.sin(a)
-    ];
-
-    const projected=project(sparklePosition);
-
-    const cx=Math.floor(projected[0]/5);
-    const cy=Math.floor(projected[1]/7);
-
-    if(cx<0||cx>=cols||cy<0||cy>=rows)return;
-
-    const idx=cy*cols+cx;
-
-    // Margen de profundidad para reducir los cambios bruscos
-    if(depth[idx]>projected[2]+.12)return;
 
     ctx.save();
     ctx.font=`${Math.max(18,22*scale)}px Arial`;
@@ -542,11 +527,7 @@ function render(){
     ctx.shadowBlur=8;
     ctx.fillStyle='#FFE8A3';
 
-    ctx.fillText(
-      '✧',
-      ox+projected[0]*scale,
-      oy+projected[1]*scale
-    );
+    ctx.fillText('✧',p.x,p.y-30*scale);
 
     ctx.restore();
   });
@@ -636,4 +617,3 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
-
