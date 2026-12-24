@@ -1,5 +1,4 @@
 
-
 <!doctype html>
 <html lang="es">
 <head>
@@ -106,6 +105,9 @@ const TILT=.22;
 
 let W,H,dpr,angle=0,t=0,last=0,frameDt=0,paused=false;
 let scene=[],snow=[],fall=[],phase=[],giftHits=[];
+
+// Guarda los regalos que ya fueron abiertos
+const openedGifts=new Set();
 
 const rand=(a,b)=>a+Math.random()*(b-a);
 const rgb=(c)=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
@@ -488,6 +490,21 @@ function render(){
       r:Math.max(28,Math.min(58,p[3]*.11))*side/805
     };
   });
+
+  // Corazones dorados sobre los regalos abiertos
+  giftHits.forEach((p,i)=>{
+    if(openedGifts.has(i)){
+      ctx.save();
+      ctx.font=`${Math.max(15,20*scale)}px Arial`;
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      ctx.shadowColor='#ffd700';
+      ctx.shadowBlur=12;
+      ctx.fillStyle='#ffd700';
+      ctx.fillText('♥',p.x,p.y-30*scale);
+      ctx.restore();
+    }
+  });
 }
 
 function frame(now){
@@ -505,6 +522,9 @@ function frame(now){
 }
 
 function openGift(i){
+  // Marca el regalo como abierto
+  openedGifts.add(i);
+
   const card=document.getElementById('popupCard');
   const photo=document.getElementById('photo');
 
