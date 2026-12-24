@@ -1,4 +1,5 @@
 
+
 <!doctype html>
 <html lang="es">
 <head>
@@ -126,7 +127,6 @@ const TILT=.22;
 let W,H,dpr,angle=0,t=0,last=0,frameDt=0,paused=false;
 let scene=[],snow=[],fall=[],phase=[],giftHits=[];
 
-// Guarda los regalos que ya fueron abiertos
 const openedGifts=new Set();
 
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -213,7 +213,6 @@ function rotateY(p,a){
 function buildScene(){
   scene=[];
 
-  // Nieve en el suelo
   for(let i=0;i<34000;i++){
     let r=1.8*Math.sqrt(Math.random());
     let a=rand(0,Math.PI*2);
@@ -226,7 +225,6 @@ function buildScene(){
     ]],[shade*.85,shade*.93,shade],r*.35);
   }
 
-  // Tronco
   for(let i=0;i<120;i++){
     let a=rand(0,Math.PI*2);
     add([[
@@ -236,7 +234,6 @@ function buildScene(){
     ]],[110,70,40],.2);
   }
 
-  // Cuerpo del árbol
   for(let i=0;i<22000;i++){
     let h=Math.pow(Math.random(),.85);
     let a=rand(0,Math.PI*2);
@@ -250,7 +247,6 @@ function buildScene(){
     ]],[15+35*k,105+125*k,25+40*k],.4+h*2.8+rand(0,.25));
   }
 
-  // Guirnalda roja en espiral
   for(let i=0;i<3500;i++){
     let h=.07+(i/3499)*.78;
     let a=h*5.5*2*Math.PI;
@@ -263,7 +259,6 @@ function buildScene(){
     ]],[230*rand(.8,1.1),45*rand(.8,1.1),50*rand(.8,1.1)],3.4+(h-.07)*2.2);
   }
 
-  // Esferas de colores
   const baubles=[
     [230,45,50],
     [255,205,70],
@@ -285,7 +280,6 @@ function buildScene(){
     sphere(c,.1,260,baubles[i%baubles.length],4.6+i*.12);
   }
 
-  // Estrella superior de cinco puntas
   {
     const centerY=BASE+TREE_H+0.13;
     const outerRadius=0.27;
@@ -334,7 +328,6 @@ function buildScene(){
     }
   }
 
-  // Los 15 regalos
   for(const [deg,dist,size,yaw,color,rib,delay] of GIFTS){
     const a=deg*Math.PI/180;
     const yawRad=yaw*Math.PI/180;
@@ -471,7 +464,6 @@ function render(){
     }
   }
 
-  // Copos de nieve
   for(let i=0;i<snow.length;i++){
     let p=snow[i];
 
@@ -505,25 +497,56 @@ function render(){
     ]);
 
     return{
-      x:(W-side)/2+p[0]*side/805,
-      y:(H-side)/2+p[1]*side/805,
-      r:Math.max(28,Math.min(58,p[3]*.11))*side/805
+      x:ox+p[0]*scale,
+      y:oy+p[1]*scale,
+      r:Math.max(28,Math.min(58,p[3]*.11))*scale
     };
   });
 
-  // Destellos dorados sobre los regalos abiertos
+  // Destellos dorados con comprobación de profundidad
   giftHits.forEach((p,i)=>{
-    if(openedGifts.has(i)){
-      ctx.save();
-      ctx.font=`${Math.max(18,22*scale)}px Arial`;
-      ctx.textAlign='center';
-      ctx.textBaseline='middle';
-      ctx.shadowColor='#FFD700';
-      ctx.shadowBlur=15;
-      ctx.fillStyle='#FFE8A3';
-      ctx.fillText('✧',p.x,p.y-30*scale);
-      ctx.restore();
-    }
+    if(!openedGifts.has(i))return;
+
+    const g=GIFTS[i];
+    const a=g[0]*Math.PI/180;
+    const sz=g[2];
+
+    // Posición del destello, ligeramente por encima del regalo
+    const sparklePosition=[
+      g[1]*Math.cos(a),
+      BASE+sz[1]/2+.22,
+      g[1]*Math.sin(a)
+    ];
+
+    // Proyectar con la misma rotación y perspectiva del árbol
+    const projected=project(sparklePosition);
+
+    const cx=Math.floor(projected[0]/5);
+    const cy=Math.floor(projected[1]/7);
+
+    // Si queda fuera de la zona visible, no dibujar
+    if(cx<0||cx>=cols||cy<0||cy>=rows)return;
+
+    const idx=cy*cols+cx;
+
+    // Si hay partículas delante del destello, ocultarlo
+    if(depth[idx]>projected[2]+.025)return;
+
+    ctx.save();
+    ctx.font=`${Math.max(18,22*scale)}px Arial`;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.shadowColor='#FFD700';
+    ctx.shadowBlur=15;
+    ctx.fillStyle='#FFE8A3';
+
+    ctx.fillText(
+      '✧',
+      ox+projected[0]*scale,
+      oy+projected[1]*scale
+    );
+
+    ctx.restore();
   });
 }
 
@@ -542,7 +565,6 @@ function frame(now){
 }
 
 function openGift(i){
-  // Marca el regalo como abierto
   openedGifts.add(i);
 
   const card=document.getElementById('popupCard');
@@ -612,3 +634,4 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
+
